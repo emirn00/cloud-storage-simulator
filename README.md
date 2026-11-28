@@ -5,14 +5,6 @@ It models a folder/file hierarchy with size calculation, access control, and laz
 
 > **Status:** Project setup only. Source code has not been added yet.
 
-## Team
-
-| Member | Role |
-|---|---|
-| Member A | Core model (Composite: File / Folder), CLI |
-| Member B | Visitors (size calculation, search, tree printing), export |
-| Member C | Proxy (access control, lazy loading), Iterator, unit tests |
-
 ## Planned Design Patterns
 
 | Pattern | Category | Problem it solves |
@@ -27,11 +19,6 @@ A final pattern mapping table, trade-off discussion, and UML diagrams will be in
 ## Setup, Build, and Run
 
 To be filled in once the implementation starts (language, dependencies, and commands).
-
-## Project Files
-
-- `ROADMAP.md`: Team plan and deadlines
-- `README.md`: This file
 
 ## Deadlines
 
