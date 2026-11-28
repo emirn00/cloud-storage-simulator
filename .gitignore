@@ -1,0 +1,20 @@
+# OS files
+.DS_Store
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+
+# Build output and dependencies (add language-specific entries once the stack is chosen)
+build/
+out/
+dist/
+node_modules/
+__pycache__/
+*.class
+target/
+
+# Local data and secrets
+.env
+*.log
