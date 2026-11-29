@@ -80,14 +80,14 @@ The program starts with an empty root folder `/`.
 | `service` | `CloudStorage` facade, quota, exceptions | Emir |
 | `cli` | Command parsing and `Main` | Emir |
 | `visitor` | `NodeVisitor` and the size, find, and tree-print visitors | Burçin |
-| `iterator` | `TreeIterator` with depth-first and breadth-first order | Burçin |
+| `iterator` | `TreeIterator` with depth-first and breadth-first order | Emir |
 | `proxy` | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy` | Elif |
 
 Each package has its own tests under the matching `src/test/java` path.
 
 ## 8. Agreed Interfaces
 
-These signatures are the contract between packages. Changing one requires agreement from all three members.
+These signatures are the contract between packages. Changing one is announced to the team before it is pushed.
 
 ```java
 public interface Node {
@@ -141,7 +141,7 @@ public class CloudStorage {
 |---|---|---|---|---|
 | Composite | Files and folders must be handled the same way | Component, Composite, Leaf | `Node`, `FolderNode`, `FileNode` | Emir |
 | Visitor | Size, search, and printing must be added without changing the node classes | Visitor, ConcreteVisitor, Element | `NodeVisitor`, `SizeVisitor`, `FindVisitor`, `TreePrintVisitor` | Burçin |
-| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate | `TreeIterator`, `Order`, `FolderNode` | Burçin |
+| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate | `TreeIterator`, `Order`, `FolderNode` | Emir |
 | Proxy | Content must be loaded lazily and access checked before reading | Subject, RealSubject, Proxy | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy` | Elif |
 
 Each owner writes their pattern's section for the design documentation. That section covers the problem, the alternatives considered, why the pattern was chosen, its cost (extra classes, indirection, complexity), and a sequence diagram.
@@ -164,8 +164,11 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 - [ ] `FolderNode` and `FileNode`: parent links, add and remove children, size
 - [ ] `CloudStorage`: mkdir, add, remove, quota check, used-bytes tracking
 - [ ] `cli`: parse the commands from section 6 and call the service
-- [ ] Wire Burçin's visitors and iterator into `tree`, `size`, and `find`
+- [ ] Wire Burçin's visitors into `tree`, `size`, and `find`
 - [ ] Wire Elif's proxies into `open`, `lock`, and `unlock`
+- [ ] `TreeIterator` with depth-first and breadth-first order
+- [ ] Unit tests for the iterator
+- [ ] Iterator section of the design doc, with a sequence diagram
 - [ ] Composite section, class diagram, Composite sequence diagram
 - [ ] Pattern mapping table
 - [ ] Overview and goals section of the design doc
@@ -174,13 +177,11 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 ### Burçin
 
-- [ ] `NodeVisitor` implementation details agreed with Emir
 - [ ] `SizeVisitor`: total size of a subtree
 - [ ] `FindVisitor`: name matching, case-insensitive
 - [ ] `TreePrintVisitor`: indented output
-- [ ] `TreeIterator` with depth-first and breadth-first order
-- [ ] Unit tests for the visitors and the iterator
-- [ ] Visitor and Iterator sections of the design doc, with sequence diagrams
+- [ ] Unit tests for the visitors
+- [ ] Visitor section of the design doc, with a sequence diagram
 
 ### Elif
 
@@ -192,21 +193,16 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 ## 11. Git Workflow and Conflict Rules
 
-**Ownership.** Each person works only in their own package. Shared files belong to Emir: `pom.xml`, the `cli` package, `README.md`, and this design doc. Anyone who needs a change in a shared file asks Emir in a pull request comment.
+**Ownership.** Each person mainly works in their own package. Shared files belong to Emir: `pom.xml`, the `cli` package, `README.md`, and this design doc. Anyone can edit a shared file when needed, but tells Emir first so changes don't collide.
 
-**Branches.** One branch per task, named `<name>/<task>`, for example `burcin/visitors` or `elif/proxy`. Nobody pushes directly to `main` after Phase 0.
+**Branches and pushes.** Work directly on `main` or on a branch of your own, whichever you prefer. No approval is needed before pushing.
 
-**Pull requests.**
-- Keep PRs small: one feature or one class group per PR.
-- Each PR needs an approval from one other member before merge.
-- Describe any interface change in the PR and get all three members to agree before merging.
-
-**Staying in sync.** Before starting work and at the end of each session, run `git pull origin main` and merge `main` into your branch. Short, frequent merges produce small conflicts that are easy to fix.
+**Staying in sync.** Run `git pull origin main` before you start work and before you push. Small, frequent pushes produce small conflicts that are easy to fix.
 
 **Avoiding conflicts.**
 - Do not reformat or rename code in files you do not own.
-- Do not edit a file in another person's package. Ask for the change instead.
-- Interface changes are never made silently.
+- Do not edit another person's package without telling them first.
+- Interface changes are announced to the team before they are pushed.
 
 **Commits.** Each person commits with their own git identity. No AI co-author trailers.
 
@@ -215,9 +211,9 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 | Section | Time | Speaker |
 |---|---|---|
 | Problem and goal | ~1 min | Emir |
-| Structure and hierarchy | ~2 min | Emir |
+| Structure, hierarchy, and Iterator | ~2 min | Emir |
 | Demo, part 1: hierarchy, size, find | ~2 min | Emir |
-| Visitors and Iterator: why and how | ~2 min | Burçin |
+| Visitor: why and how | ~2 min | Burçin |
 | Demo, part 2: lock and lazy loading | ~1.5 min | Elif |
 | Proxy: why and how | ~1.5 min | Elif |
 | Closing | ~0.5 min | Emir |
