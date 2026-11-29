@@ -16,6 +16,8 @@ It models a folder/file hierarchy with size calculation, access control, and laz
 
 A final pattern mapping table, trade-off discussion, and UML diagrams will be in the design documentation.
 
+For the project flow and who works on what, see [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md).
+
 ## Setup, Build, and Run
 
 To be filled in once the implementation starts (language, dependencies, and commands).
