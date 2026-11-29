@@ -78,9 +78,9 @@ The program starts with an empty root folder `/`.
 |---|---|---|
 | `model` | Node hierarchy: `Node`, `FolderNode`, `FileNode` | Emir |
 | `service` | `CloudStorage` facade, quota, exceptions | Emir |
-| `cli` | Command parsing and `Main` | Emir |
+| `cli` | Command parsing and `Main` | Burçin |
 | `visitor` | `NodeVisitor` and the size, find, and tree-print visitors | Burçin |
-| `iterator` | `TreeIterator` with depth-first and breadth-first order | Emir |
+| `iterator` | `TreeIterator` with depth-first and breadth-first order | Elif |
 | `proxy` | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy` | Elif |
 
 Each package has its own tests under the matching `src/test/java` path.
@@ -141,7 +141,7 @@ public class CloudStorage {
 |---|---|---|---|---|
 | Composite | Files and folders must be handled the same way | Component, Composite, Leaf | `Node`, `FolderNode`, `FileNode` | Emir |
 | Visitor | Size, search, and printing must be added without changing the node classes | Visitor, ConcreteVisitor, Element | `NodeVisitor`, `SizeVisitor`, `FindVisitor`, `TreePrintVisitor` | Burçin |
-| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate | `TreeIterator`, `Order`, `FolderNode` | Emir |
+| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate | `TreeIterator`, `Order`, `FolderNode` | Elif |
 | Proxy | Content must be loaded lazily and access checked before reading | Subject, RealSubject, Proxy | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy` | Elif |
 
 Each owner writes their pattern's section for the design documentation. That section covers the problem, the alternatives considered, why the pattern was chosen, its cost (extra classes, indirection, complexity), and a sequence diagram.
@@ -163,12 +163,6 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 - [ ] `FolderNode` and `FileNode`: parent links, add and remove children, size
 - [ ] `CloudStorage`: mkdir, add, remove, quota check, used-bytes tracking
-- [ ] `cli`: parse the commands from section 6 and call the service
-- [ ] Wire Burçin's visitors into `tree`, `size`, and `find`
-- [ ] Wire Elif's proxies into `open`, `lock`, and `unlock`
-- [ ] `TreeIterator` with depth-first and breadth-first order
-- [ ] Unit tests for the iterator
-- [ ] Iterator section of the design doc, with a sequence diagram
 - [ ] Composite section, class diagram, Composite sequence diagram
 - [ ] Pattern mapping table
 - [ ] Overview and goals section of the design doc
@@ -177,6 +171,7 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 ### Burçin
 
+- [ ] `cli`: parse the commands from section 6 and call the service, visitors, and proxies
 - [ ] `SizeVisitor`: total size of a subtree
 - [ ] `FindVisitor`: name matching, case-insensitive
 - [ ] `TreePrintVisitor`: indented output
@@ -188,12 +183,13 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 - [ ] `Content` and `RealContent`: simulated content, prints "Loading <name> ..." when loaded
 - [ ] `LazyContentProxy`: loads `RealContent` on first read, caches it afterwards
 - [ ] `AccessControlProxy`: denies `read` when the file is locked
-- [ ] Unit tests: content loads once, locked files are denied
-- [ ] Proxy section of the design doc, with a sequence diagram
+- [ ] `TreeIterator` with depth-first and breadth-first order
+- [ ] Unit tests: content loads once, locked files are denied, iterator visits every node
+- [ ] Proxy and Iterator sections of the design doc, with sequence diagrams
 
 ## 11. Git Workflow and Conflict Rules
 
-**Ownership.** Each person mainly works in their own package. Shared files belong to Emir: `pom.xml`, the `cli` package, `README.md`, and this design doc. Anyone can edit a shared file when needed, but tells Emir first so changes don't collide.
+**Ownership.** Each person mainly works in their own package. Shared files belong to Emir: `pom.xml`, `README.md`, and this design doc. Anyone can edit a shared file when needed, but tells Emir first so changes don't collide.
 
 **Branches and pushes.** Work directly on `main` or on a branch of your own, whichever you prefer. No approval is needed before pushing.
 
@@ -211,11 +207,11 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 | Section | Time | Speaker |
 |---|---|---|
 | Problem and goal | ~1 min | Emir |
-| Structure, hierarchy, and Iterator | ~2 min | Emir |
-| Demo, part 1: hierarchy, size, find | ~2 min | Emir |
+| Structure and hierarchy (Composite) | ~2 min | Emir |
+| Demo, part 1: tree, size, find | ~2 min | Burçin |
 | Visitor: why and how | ~2 min | Burçin |
 | Demo, part 2: lock and lazy loading | ~1.5 min | Elif |
-| Proxy: why and how | ~1.5 min | Elif |
+| Proxy and Iterator: why and how | ~1.5 min | Elif |
 | Closing | ~0.5 min | Emir |
 
 Every member speaks and presents their own part.
