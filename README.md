@@ -3,7 +3,7 @@
 A command-line cloud storage simulator built as a Design Patterns term project (CSE351).
 It models a folder/file hierarchy with size calculation, access control, and lazy loading of file contents.
 
-> **Status:** Project setup only. Source code has not been added yet.
+> **Status:** In progress. The model and storage service are done; CLI, visitors, proxies and iterator are being added.
 
 ## Planned Design Patterns
 
@@ -20,7 +20,28 @@ For the project flow and who works on what, see [docs/PROJECT_OVERVIEW.md](docs/
 
 ## Setup, Build, and Run
 
-To be filled in once the implementation starts (language, dependencies, and commands).
+Requirements: **JDK 25** and **Maven 3.9+**.
+
+On macOS with Homebrew:
+
+```bash
+brew install openjdk@25
+export JAVA_HOME=$(brew --prefix openjdk@25)
+```
+
+Build and run the tests:
+
+```bash
+mvn test
+```
+
+Run the program (once `cloudstorage.cli.Main` is added):
+
+```bash
+mvn -q compile exec:java
+```
+
+Source code is in `src/main/java/cloudstorage/`, one package per part: `model`, `service`, `cli`, `visitor`, `proxy`, `iterator`.
 
 ## Deadlines
 
