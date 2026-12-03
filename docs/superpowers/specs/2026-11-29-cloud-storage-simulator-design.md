@@ -2,7 +2,7 @@
 
 **Status:** Draft, pending team approval
 **Course:** CSE351 Design Patterns term project
-**Language:** Java 17+, built with Maven
+**Language:** Java 25, built with Maven
 **Interface:** Command line (terminal)
 **Team:** Emir, Burçin, Elif
 
@@ -135,6 +135,16 @@ public class CloudStorage {
 }
 ```
 
+**Added during implementation** (additions only, nothing above changed):
+
+- `Node` is `sealed`: only `FolderNode` and `FileNode` can implement it.
+- `FolderNode.getChild(String name)`: returns the direct child with that name, or `null`.
+- `FileNode.isLocked()`: `AccessControlProxy` reads this before allowing `read`.
+- `CloudStorage.getNode(String path)`: returns the node at an absolute path. The CLI uses it for `size`, `open`, `lock` and `unlock`.
+- `CloudStorage.getQuota()`.
+- `StorageException`: every rejected operation (bad path, name taken, quota) throws it or its subclass `QuotaExceededException`. The CLI catches `StorageException` and prints its message.
+- Paths are absolute (`/projects/thesis`). `mkdir` needs the parent folder to exist.
+
 ## 9. Design Patterns
 
 | Pattern | Problem it solves | Roles | Classes | Owner |
@@ -154,15 +164,15 @@ The documentation also needs one class diagram and the pattern mapping table. Em
 
 Everyone branches from this, so it goes to `main` before any other work starts.
 
-- [ ] Add `pom.xml` (Java 17, JUnit 5 for tests)
-- [ ] Create the package folders
-- [ ] Add the interfaces from section 8 as stubs that compile
+- [x] Add `pom.xml` (Java 25, JUnit 5 for tests)
+- [x] Create the package folders
+- [x] Add the interfaces from section 8 as stubs that compile
 - [ ] Push to `main`
 
 ### Emir
 
-- [ ] `FolderNode` and `FileNode`: parent links, add and remove children, size
-- [ ] `CloudStorage`: mkdir, add, remove, quota check, used-bytes tracking
+- [x] `FolderNode` and `FileNode`: parent links, add and remove children, size
+- [x] `CloudStorage`: mkdir, add, remove, quota check, used-bytes tracking
 - [ ] Composite section, class diagram, Composite sequence diagram
 - [ ] Pattern mapping table
 - [ ] Overview and goals section of the design doc
@@ -220,7 +230,7 @@ Every member speaks and presents their own part.
 
 These were my decisions, not agreed with the team. Change them if needed.
 
-- **Build tool:** Maven. Java 17. JUnit 5 for tests.
+- **Build tool:** Maven. Java 25. JUnit 5 for tests.
 - **Content:** Simulated text. The file size only sets the metadata, and no real bytes are stored.
 - **Quota:** Enforced on `add` only. Used bytes are tracked by `CloudStorage`.
 - **Lock:** Checked on `open` only. Listing and searching still show locked files.
