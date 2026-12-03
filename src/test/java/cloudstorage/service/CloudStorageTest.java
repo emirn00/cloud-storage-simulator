@@ -57,4 +57,40 @@ class CloudStorageTest {
         storage.add("/projects/file", 1);
         assertThrows(StorageException.class, () -> storage.add("/projects/file/inner", 1)); // file as parent
     }
+
+    @Test
+    void removeFileFreesItsBytes() {
+        storage.add("/projects/thesis/old.txt", 500);
+        storage.add("/projects/thesis/report.pdf", 2048);
+
+        storage.remove("/projects/thesis/old.txt");
+
+        assertEquals(2048, storage.getUsedBytes());
+        assertThrows(StorageException.class, () -> storage.getNode("/projects/thesis/old.txt"));
+    }
+
+    @Test
+    void removeFolderRemovesWholeSubtree() {
+        storage.add("/projects/thesis/report.pdf", 2048);
+        storage.add("/projects/notes.txt", 100);
+        storage.add("/top.txt", 7);
+
+        storage.remove("/projects");
+
+        assertEquals(7, storage.getUsedBytes());
+        assertEquals(1, storage.getRoot().getChildren().size());
+        assertThrows(StorageException.class, () -> storage.remove("/"));
+        assertThrows(StorageException.class, () -> storage.remove("/projects"));
+    }
+
+    @Test
+    void setQuotaChangesTheLimitForLaterAdds() {
+        storage.add("/a", 100);
+        storage.setQuota(50); // below current usage: allowed, blocks further adds
+        assertThrows(QuotaExceededException.class, () -> storage.add("/b", 1));
+        storage.setQuota(200);
+        storage.add("/b", 100);
+        assertEquals(200, storage.getUsedBytes());
+        assertThrows(StorageException.class, () -> storage.setQuota(-1));
+    }
 }

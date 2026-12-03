@@ -43,6 +43,16 @@ public class CloudStorage {
         usedBytes += sizeBytes;
     }
 
+    /** Removes a file or a folder with everything inside it, and frees its bytes. */
+    public void remove(String path) {
+        Node node = getNode(path);
+        if (node == root) {
+            throw new StorageException("Cannot remove the root folder");
+        }
+        node.getParent().removeChild(node);
+        usedBytes -= sizeOf(node);
+    }
+
     /** Returns the node at an absolute path, or throws if nothing is there. */
     public Node getNode(String path) {
         String[] parts = split(path);
@@ -63,6 +73,14 @@ public class CloudStorage {
 
     public long getUsedBytes() {
         return usedBytes;
+    }
+
+    // shortcut: duplicates SizeVisitor; switch to it once Burçin's visitor lands.
+    private static long sizeOf(Node node) {
+        return switch (node) {
+            case FileNode file -> file.getSize();
+            case FolderNode folder -> folder.getChildren().stream().mapToLong(CloudStorage::sizeOf).sum();
+        };
     }
 
     private record Location(FolderNode parent, String name) {}
