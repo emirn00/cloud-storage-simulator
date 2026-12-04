@@ -167,7 +167,7 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 - [x] Add `pom.xml` (Java 25, JUnit 5 for tests)
 - [x] Create the package folders
 - [x] Add the interfaces from section 8 as stubs that compile
-- [ ] Push to `main`
+- [x] Push to `main`
 
 ### Emir
 
@@ -181,12 +181,12 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 ### Burçin
 
-- [ ] `cli`: parse the commands from section 6 and call the service, visitors, and proxies
-- [ ] `SizeVisitor`: total size of a subtree
-- [ ] `FindVisitor`: name matching, case-insensitive
-- [ ] `TreePrintVisitor`: indented output
-- [ ] Unit tests for the visitors
-- [ ] Visitor section of the design doc, with a sequence diagram
+- [x] `cli`: parse the commands from section 6 and call the service, visitors, and proxies
+- [x] `SizeVisitor`: total size of a subtree
+- [x] `FindVisitor`: name matching, case-insensitive
+- [x] `TreePrintVisitor`: indented output
+- [x] Unit tests for the visitors
+- [x] Visitor section of the design doc, with a sequence diagram
 
 ### Elif
 
@@ -237,3 +237,54 @@ These were my decisions, not agreed with the team. Change them if needed.
 - **Remove:** `rm` deletes the whole subtree and updates used bytes.
 - **Sizes:** Integers in bytes, passed on the command line.
 - **Error handling:** Bad paths and locked files print a short message. The program does not crash.
+
+## Visitor Pattern
+
+### Problem
+
+The composite hierarchy is made up of `FileNode` and `FolderNode`, but operations such as size calculation, case-insensitive search, and indented printing are different from one another. Adding all of these methods directly to the node classes would increase their responsibilities and would require editing `Node`, `FileNode`, and `FolderNode` whenever a new tree operation is introduced.
+
+The Visitor pattern keeps these operations outside the node classes. `Node.accept(NodeVisitor)` performs double dispatch, calling `visitFile` or `visitFolder` according to the concrete node type.
+
+### Alternatives Considered
+
+- **Methods in each node:** simple at first, but all operations become mixed into the model and node classes change for every feature.
+- **Recursive helper methods in `CloudStorage`:** centralizes a few operations, but requires repeated type checks and duplicates traversal logic.
+- **Iterator-based traversal:** useful for walking the tree, but it would not carry operation-specific state as naturally as separate visitors.
+
+Visitor was chosen because the hierarchy is stable (it contains only files and folders), while operations may be added independently.
+
+### Visitors
+
+- `SizeVisitor` adds `FileNode.getSize()` and recursively visits folder children.
+- `FindVisitor` matches names without case sensitivity and collects absolute paths.
+- `TreePrintVisitor` tracks the current depth and prints folders and files with indentation.
+
+### Cost
+
+The pattern adds `NodeVisitor` and three concrete visitor classes, plus recursive traversal in each visitor. Adding a new concrete node to the sealed hierarchy would require updating the visitor interface and every existing visitor. This cost is acceptable for this project because new operations are more likely than new node types.
+
+### Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant Main
+    participant CloudStorage
+    participant Node as FolderNode / FileNode
+    participant Visitor as SizeVisitor / FindVisitor / TreePrintVisitor
+
+    Main->>CloudStorage: getRoot() or getNode(path)
+    CloudStorage-->>Main: Node
+    Main->>Visitor: create visitor
+    Main->>Node: accept(visitor)
+    alt FileNode
+        Node->>Visitor: visitFile(file)
+        Visitor->>Visitor: update size/search/output
+    else FolderNode
+        Node->>Visitor: visitFolder(folder)
+        loop Each direct child
+            Visitor->>Node: accept(visitor)
+        end
+    end
+    Main->>Visitor: getSize() / getMatches() / getOutput()
+```
