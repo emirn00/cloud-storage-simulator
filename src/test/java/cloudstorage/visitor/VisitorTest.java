@@ -43,6 +43,57 @@ class VisitorTest {
     }
 
     @Test
+    void sizeVisitorReturnsZeroForEmptyFolder() {
+        FolderNode empty = new FolderNode("empty");
+        SizeVisitor visitor = new SizeVisitor();
+
+        empty.accept(visitor);
+
+        assertEquals(0, visitor.getSize());
+    }
+
+    @Test
+    void sizeVisitorTotalsNestedFolders() {
+        FolderNode root = new FolderNode("/");
+        FolderNode outer = new FolderNode("outer");
+        FolderNode inner = new FolderNode("inner");
+        inner.addChild(new FileNode("deep.txt", 7));
+        outer.addChild(inner);
+        outer.addChild(new FileNode("small.txt", 3));
+        root.addChild(outer);
+
+        SizeVisitor visitor = new SizeVisitor();
+        root.accept(visitor);
+
+        assertEquals(10, visitor.getSize());
+    }
+
+    @Test
+    void findVisitorReturnsNoMatches() {
+        FolderNode root = new FolderNode("/");
+        root.addChild(new FolderNode("documents"));
+        root.addChild(new FileNode("photo.jpg", 10));
+
+        FindVisitor visitor = new FindVisitor("pdf");
+        root.accept(visitor);
+
+        assertEquals(List.of(), visitor.getMatches());
+    }
+
+    @Test
+    void findVisitorMatchesNestedFoldersIgnoringCase() {
+        FolderNode root = new FolderNode("/");
+        FolderNode archive = new FolderNode("Archive");
+        archive.addChild(new FileNode("OldReport.PDF", 4));
+        root.addChild(archive);
+
+        FindVisitor visitor = new FindVisitor("report");
+        root.accept(visitor);
+
+        assertEquals(List.of("/Archive/OldReport.PDF"), visitor.getMatches());
+    }
+
+    @Test
     void treePrintVisitorIndentsByDepth() {
         FolderNode root = new FolderNode("/");
         FolderNode docs = new FolderNode("docs");
@@ -57,5 +108,17 @@ class VisitorTest {
         assertEquals("/" + System.lineSeparator()
                 + "  docs" + System.lineSeparator()
                 + "    a.txt" + System.lineSeparator(), visitor.getOutput());
+    }
+
+    @Test
+    void treePrintVisitorPrintsEmptyFolder() {
+        FolderNode empty = new FolderNode("empty");
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        TreePrintVisitor visitor = new TreePrintVisitor(
+                new PrintStream(bytes, true, StandardCharsets.UTF_8));
+
+        empty.accept(visitor);
+
+        assertEquals("empty" + System.lineSeparator(), visitor.getOutput());
     }
 }
