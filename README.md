@@ -3,7 +3,7 @@
 A command-line cloud storage simulator built as a Design Patterns term project (CSE351).
 It models a folder/file hierarchy with size calculation, access control, and lazy loading of file contents.
 
-> **Status:** In progress. The model and storage service are done; CLI, visitors, proxies and iterator are being added.
+> **Status:** In progress. All four patterns are implemented. Documentation and the final demo run are being completed.
 
 ## Planned Design Patterns
 
@@ -35,7 +35,7 @@ Build and run the tests:
 mvn test
 ```
 
-Run the program (once `cloudstorage.cli.Main` is added):
+Run the program:
 
 ```bash
 mvn -q compile exec:java

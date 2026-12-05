@@ -53,6 +53,7 @@ The program starts with an empty root folder `/`.
 | `tree` | Prints the full hierarchy |
 | `size <path>` | Prints the total size of a folder, including its subfolders |
 | `find <name>` | Lists files and folders whose name contains the text |
+| `walk <dfs\|bfs>` | Lists every path in depth-first or breadth-first order |
 | `open <file>` | Loads and shows the file content |
 | `lock <file>` / `unlock <file>` | Closes or opens access to a file |
 | `rm <path>` | Removes a file or folder and its contents |
@@ -67,10 +68,11 @@ The program starts with an empty root folder `/`.
 3. `tree`
 4. `size /projects`
 5. `find .pdf`
-6. `lock report.pdf`, then `open report.pdf` is denied
-7. `unlock report.pdf`, then `open report.pdf` prints "Loading ..." and shows the content. A second `open` does not load again.
-8. `rm /projects/thesis/old.txt`, then `size /projects` shows the new total
-9. `exit`
+6. `walk dfs`, then `walk bfs` shows the same nodes in a different order
+7. `lock report.pdf`, then `open report.pdf` is denied
+8. `unlock report.pdf`, then `open report.pdf` prints "Loading ..." and shows the content. A second `open` does not load again.
+9. `rm /projects/thesis/old.txt`, then `size /projects` shows the new total
+10. `exit`
 
 ## 7. Architecture
 
@@ -151,8 +153,8 @@ public class CloudStorage {
 |---|---|---|---|---|
 | Composite | Files and folders must be handled the same way | Component, Composite, Leaf | `Node`, `FolderNode`, `FileNode` | Emir |
 | Visitor | Size, search, and printing must be added without changing the node classes | Visitor, ConcreteVisitor, Element | `NodeVisitor`, `SizeVisitor`, `FindVisitor`, `TreePrintVisitor` | Burçin |
-| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate | `TreeIterator`, `Order`, `FolderNode` | Elif |
-| Proxy | Content must be loaded lazily and access checked before reading | Subject, RealSubject, Proxy | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy` | Elif |
+| Iterator | The tree must be traversed in two orders without exposing its structure | Iterator, ConcreteIterator, Aggregate, Client | `java.util.Iterator<Node>`, `TreeIterator` (with `Order`), `FolderNode`, `Main` (`walk`) | Elif |
+| Proxy | Content must be loaded lazily and access checked before reading | Subject, RealSubject, Proxy (virtual), Proxy (protection), Client | `Content`, `RealContent`, `LazyContentProxy`, `AccessControlProxy`, `FileNode` | Elif |
 
 Each owner writes their pattern's section for the design documentation. That section covers the problem, the alternatives considered, why the pattern was chosen, its cost (extra classes, indirection, complexity), and a sequence diagram.
 
@@ -167,7 +169,7 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 - [x] Add `pom.xml` (Java 25, JUnit 5 for tests)
 - [x] Create the package folders
 - [x] Add the interfaces from section 8 as stubs that compile
-- [ ] Push to `main`
+- [x] Push to `main`
 
 ### Emir
 
@@ -181,21 +183,21 @@ Everyone branches from this, so it goes to `main` before any other work starts.
 
 ### Burçin
 
-- [ ] `cli`: parse the commands from section 6 and call the service, visitors, and proxies
-- [ ] `SizeVisitor`: total size of a subtree
-- [ ] `FindVisitor`: name matching, case-insensitive
-- [ ] `TreePrintVisitor`: indented output
-- [ ] Unit tests for the visitors
-- [ ] Visitor section of the design doc, with a sequence diagram
+- [x] `cli`: parse the commands from section 6 and call the service, visitors, and proxies
+- [x] `SizeVisitor`: total size of a subtree
+- [x] `FindVisitor`: name matching, case-insensitive
+- [x] `TreePrintVisitor`: indented output
+- [x] Unit tests for the visitors
+- [x] Visitor section of the design doc, with a sequence diagram
 
 ### Elif
 
-- [ ] `Content` and `RealContent`: simulated content, prints "Loading <name> ..." when loaded
-- [ ] `LazyContentProxy`: loads `RealContent` on first read, caches it afterwards
-- [ ] `AccessControlProxy`: denies `read` when the file is locked
-- [ ] `TreeIterator` with depth-first and breadth-first order
-- [ ] Unit tests: content loads once, locked files are denied, iterator visits every node
-- [ ] Proxy and Iterator sections of the design doc, with sequence diagrams
+- [x] `Content` and `RealContent`: simulated content, prints "Loading <name> ..." when loaded
+- [x] `LazyContentProxy`: loads `RealContent` on first read, caches it afterwards
+- [x] `AccessControlProxy`: denies `read` when the file is locked
+- [x] `TreeIterator` with depth-first and breadth-first order, shown by the `walk` command
+- [x] Unit tests: content loads once, locked files are denied, iterator visits every node
+- [x] Proxy and Iterator sections of the design doc, with sequence diagrams
 
 ## 11. Git Workflow and Conflict Rules
 
@@ -237,3 +239,204 @@ These were my decisions, not agreed with the team. Change them if needed.
 - **Remove:** `rm` deletes the whole subtree and updates used bytes.
 - **Sizes:** Integers in bytes, passed on the command line.
 - **Error handling:** Bad paths and locked files print a short message. The program does not crash.
+
+## Visitor Pattern
+
+### Problem
+
+The composite hierarchy is made up of `FileNode` and `FolderNode`, but operations such as size calculation, case-insensitive search, and indented printing are different from one another. Adding all of these methods directly to the node classes would increase their responsibilities and would require editing `Node`, `FileNode`, and `FolderNode` whenever a new tree operation is introduced.
+
+The Visitor pattern keeps these operations outside the node classes. `Node.accept(NodeVisitor)` performs double dispatch, calling `visitFile` or `visitFolder` according to the concrete node type.
+
+### Alternatives Considered
+
+- **Methods in each node:** simple at first, but all operations become mixed into the model and node classes change for every feature.
+- **Recursive helper methods in `CloudStorage`:** centralizes a few operations, but requires repeated type checks and duplicates traversal logic.
+- **Iterator-based traversal:** useful for walking the tree, but it would not carry operation-specific state as naturally as separate visitors.
+
+Visitor was chosen because the hierarchy is stable (it contains only files and folders), while operations may be added independently.
+
+### Visitors
+
+- `SizeVisitor` adds `FileNode.getSize()` and recursively visits folder children.
+- `FindVisitor` matches names without case sensitivity and collects absolute paths.
+- `TreePrintVisitor` tracks the current depth and prints folders and files with indentation.
+
+### Cost
+
+The pattern adds `NodeVisitor` and three concrete visitor classes, plus recursive traversal in each visitor. Adding a new concrete node to the sealed hierarchy would require updating the visitor interface and every existing visitor. This cost is acceptable for this project because new operations are more likely than new node types.
+
+### Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant Main
+    participant CloudStorage
+    participant Node as FolderNode / FileNode
+    participant Visitor as SizeVisitor / FindVisitor / TreePrintVisitor
+
+    Main->>CloudStorage: getRoot() or getNode(path)
+    CloudStorage-->>Main: Node
+    Main->>Visitor: create visitor
+    Main->>Node: accept(visitor)
+    alt FileNode
+        Node->>Visitor: visitFile(file)
+        Visitor->>Visitor: update size/search/output
+    else FolderNode
+        Node->>Visitor: visitFolder(folder)
+        loop Each direct child
+            Visitor->>Node: accept(visitor)
+        end
+    end
+    Main->>Visitor: getSize() / getMatches() / getOutput()
+```
+
+## Proxy Pattern
+
+### Problem
+
+A file in a real cloud storage system is cheap to list but expensive to read: its content has to be downloaded. Listing, searching, and printing the tree should not pay that cost, so content should be loaded only when a file is opened, and only once. A locked file must not be readable, and a locked file should not be downloaded at all.
+
+Putting both rules inside `FileNode` would mix three concerns into the leaf class: holding metadata (name, size), deciding who may read, and loading content. Every caller of `open()` would also depend on how loading works.
+
+The Proxy pattern puts objects with the same interface (`Content`) in front of the real content. Each proxy adds one rule and then passes the call on:
+
+- `AccessControlProxy` is a **protection proxy**. It reads `FileNode.isLocked()` and throws `AccessDeniedException` when the file is locked.
+- `LazyContentProxy` is a **virtual proxy**. It creates `RealContent` on the first `read()` and reuses the same object afterwards.
+- `RealContent` is the real subject. Its constructor simulates the download and prints `Loading <name> ...`.
+
+`FileNode` builds the chain once and keeps it in a field, so the loaded content lives as long as the file does:
+
+```java
+private final Content content = new AccessControlProxy(this, new LazyContentProxy(this));
+
+public String open() { return content.read(); }
+```
+
+The order of the chain matters. Because the access check comes first, a locked file is rejected before anything is loaded. `ProxyTest.lockedFileIsDeniedAndNotLoaded` checks this.
+
+`AccessDeniedException` extends `StorageException`, so the CLI handles it like any other rejected operation: it prints `Access denied: report.pdf is locked` and keeps running.
+
+### Alternatives Considered
+
+- **Load content in the `FileNode` constructor:** simplest, but every file is "downloaded" when it is added, even if it is never opened.
+- **`if (locked)` and `if (content == null)` checks inside `FileNode.open()`:** works for two rules, but the leaf class grows with every new rule (logging, caching policy, permissions per user) and the rules cannot be tested on their own.
+- **One proxy that does both checks:** fewer classes, but access control and lazy loading would change for different reasons and could not be reordered or reused separately.
+- **Decorator:** structurally the same (wrappers with a shared interface). Proxy describes the intent better here: the wrappers control *access to* and *creation of* one real object rather than adding new behaviour to it.
+
+Proxy was chosen because callers keep using one method (`open()` / `read()`), while each rule lives in its own small class that can be tested alone.
+
+### Cost
+
+- Four extra classes (`RealContent`, `LazyContentProxy`, `AccessControlProxy`, `AccessDeniedException`) for what could be two `if` statements.
+- Every read goes through two extra calls. This is negligible here, but it makes stack traces and debugging one level deeper.
+- `model` and `proxy` now depend on each other: `FileNode` creates the proxies, and the proxies read `FileNode`. This is acceptable because the two packages are small and change together, but it would be the first thing to split if the project grew (for example, by passing the chain in from `CloudStorage`).
+- `LazyContentProxy` is not thread-safe. Two threads opening the same file at once could load it twice. The simulator is single-threaded, so this was left out on purpose.
+
+### Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant Main
+    participant File as FileNode
+    participant Access as AccessControlProxy
+    participant Lazy as LazyContentProxy
+    participant Real as RealContent
+
+    Main->>File: open()
+    File->>Access: read()
+    Access->>File: isLocked()
+    alt file is locked
+        File-->>Access: true
+        Access-->>Main: throws AccessDeniedException
+        Note over Main: CLI prints the access denied message
+    else file is unlocked
+        File-->>Access: false
+        Access->>Lazy: read()
+        opt first read only
+            Lazy->>Real: new RealContent(file)
+            Note over Real: prints "Loading report.pdf ..."
+        end
+        Lazy->>Real: read()
+        Real-->>Lazy: content
+        Lazy-->>Access: content
+        Access-->>File: content
+        File-->>Main: content
+    end
+```
+
+## Iterator Pattern
+
+### Problem
+
+Some features need to go through every node in the tree one at a time, in a chosen order: depth-first (go down one branch before the next) or breadth-first (level by level). If each caller did this itself, it would have to know that folders keep a `List<Node>` of children, use `instanceof` to tell folders from files, and manage its own stack or queue. The same traversal code would be copied into every caller, and the tree's internal structure would leak out of the `model` package.
+
+`TreeIterator` implements `java.util.Iterator<Node>`. Callers only use `hasNext()` and `next()`, and pick the order with the `Order` enum:
+
+```java
+TreeIterator it = new TreeIterator(storage.getRoot(), Order.BREADTH_FIRST);
+while (it.hasNext()) {
+    System.out.println(pathOf(it.next()));
+}
+```
+
+Both orders share one `ArrayDeque`. `next()` always takes the node at the front. If that node is a folder, its children are added to the **front** for depth-first (the deque acts as a stack) or to the **back** for breadth-first (the deque acts as a queue). Children are pushed in reverse for depth-first so they come out in their original order.
+
+The CLI command `walk dfs` / `walk bfs` uses the iterator to list every path in the chosen order, so the difference is visible in the demo:
+
+| `walk dfs` | `walk bfs` |
+|---|---|
+| `/` | `/` |
+| `/projects` | `/projects` |
+| `/projects/thesis` | `/top.txt` |
+| `/projects/thesis/report.pdf` | `/projects/thesis` |
+| `/projects/notes.txt` | `/projects/notes.txt` |
+| `/top.txt` | `/projects/thesis/report.pdf` |
+
+### Alternatives Considered
+
+- **Expose `getChildren()` and let callers recurse:** no new classes, but every caller repeats the traversal and depends on the tree's structure.
+- **Visitor:** already used for operations that need per-node logic and results (size, search, printing). Visitor drives the walk itself and always in one order. Iterator hands control to the caller, who can stop early, and supports two orders with no change to the nodes. The two patterns complement each other.
+- **Two classes, `DepthFirstIterator` and `BreadthFirstIterator`:** clearer names, but they would duplicate almost all their code. One class with an `Order` parameter keeps the difference to one line.
+- **Collect all nodes into a `List` first:** simple, but builds the whole list up front. The iterator produces one node at a time.
+
+### Cost
+
+- One extra class and one enum.
+- The iterator is not fail-fast. If the tree changes during a walk, folders already expanded are not revisited and folders expanded later show their new children. The CLI never changes the tree while walking, so this is acceptable.
+- `remove()` is not supported (Java's default throws `UnsupportedOperationException`). Removal stays in `CloudStorage`, which also keeps the quota correct.
+
+### Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant Main
+    participant CloudStorage
+    participant It as TreeIterator
+    participant Deque as ArrayDeque
+    participant Folder as FolderNode
+
+    Main->>CloudStorage: getRoot()
+    CloudStorage-->>Main: root
+    Main->>It: new TreeIterator(root, order)
+    It->>Deque: add(root)
+    loop while hasNext()
+        Main->>It: hasNext()
+        It->>Deque: isEmpty()
+        Deque-->>It: false
+        Main->>It: next()
+        It->>Deque: removeFirst()
+        Deque-->>It: node
+        opt node is a FolderNode
+            It->>Folder: getChildren()
+            Folder-->>It: children
+            alt DEPTH_FIRST
+                It->>Deque: addFirst(each child, in reverse)
+            else BREADTH_FIRST
+                It->>Deque: addAll(children)
+            end
+        end
+        It-->>Main: node
+        Main->>Main: print path of node
+    end
+```

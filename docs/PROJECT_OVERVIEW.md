@@ -30,6 +30,7 @@ Nothing is saved to disk. When the program exits, everything is gone.
 | `tree` | Prints the whole hierarchy |
 | `size <path>` | Prints the total size of a folder |
 | `find <name>` | Lists files and folders whose name contains the text |
+| `walk <dfs\|bfs>` | Lists every path, depth-first or breadth-first |
 | `open <file>` | Shows the file content (loads it the first time) |
 | `lock <file>` / `unlock <file>` | Blocks or allows opening a file |
 | `rm <path>` | Removes a file or folder and everything inside it |
