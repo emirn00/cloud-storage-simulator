@@ -1,5 +1,8 @@
 package cloudstorage.model;
 
+import cloudstorage.proxy.AccessControlProxy;
+import cloudstorage.proxy.Content;
+import cloudstorage.proxy.LazyContentProxy;
 import cloudstorage.visitor.NodeVisitor;
 
 import java.util.Objects;
@@ -11,6 +14,8 @@ public final class FileNode implements Node {
     private final long size;
     FolderNode parent;
     private boolean locked;
+    // Kept as a field so the lazy proxy, and the content it loads, live as long as the file.
+    private final Content content = new AccessControlProxy(this, new LazyContentProxy(this));
 
     public FileNode(String name, long size) {
         if (size < 0) {
@@ -52,11 +57,11 @@ public final class FileNode implements Node {
         return locked;
     }
 
-    /** Goes through AccessControlProxy, then LazyContentProxy (Elif's proxy package). */
+    /**
+     * Goes through AccessControlProxy, then LazyContentProxy.
+     * Throws AccessDeniedException (a StorageException) if the file is locked.
+     */
     public String open() {
-        // TODO(Elif): replace with the proxy chain, e.g.
-        //   return new AccessControlProxy(this, new LazyContentProxy(this)).read();
-        // keeping the proxy as a field so content is only loaded once.
-        throw new UnsupportedOperationException("open() is wired up in the proxy package");
+        return content.read();
     }
 }

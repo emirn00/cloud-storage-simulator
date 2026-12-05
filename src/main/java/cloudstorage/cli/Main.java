@@ -1,5 +1,7 @@
 package cloudstorage.cli;
 
+import cloudstorage.iterator.Order;
+import cloudstorage.iterator.TreeIterator;
 import cloudstorage.model.FileNode;
 import cloudstorage.model.Node;
 import cloudstorage.service.CloudStorage;
@@ -37,6 +39,7 @@ public final class Main {
                         case "tree" -> requireArgs(parts, 1, "Usage: tree");
                         case "size" -> requireArgs(parts, 2, "Usage: size <path>");
                         case "find" -> requireArgs(parts, 2, "Usage: find <name>");
+                        case "walk" -> requireArgs(parts, 2, "Usage: walk <dfs|bfs>");
                         case "open" -> requireArgs(parts, 2, "Usage: open <file>");
                         case "lock" -> requireArgs(parts, 2, "Usage: lock <file>");
                         case "unlock" -> requireArgs(parts, 2, "Usage: unlock <file>");
@@ -52,6 +55,7 @@ public final class Main {
                         case "tree" -> storage.getRoot().accept(new TreePrintVisitor(System.out));
                         case "size" -> printSize(storage, parts[1]);
                         case "find" -> printFind(storage, parts[1]);
+                        case "walk" -> printWalk(storage, parts[1]);
                         case "open" -> printOpen(storage, parts[1]);
                         case "lock" -> getFile(storage, parts[1]).lock();
                         case "unlock" -> getFile(storage, parts[1]).unlock();
@@ -64,8 +68,6 @@ public final class Main {
                     }
                 } catch (StorageException | IllegalArgumentException e) {
                     System.out.println(e.getMessage());
-                } catch (UnsupportedOperationException _) {
-                    System.out.println("open is not available until the proxy package is connected");
                 }
             }
         }
@@ -84,6 +86,27 @@ public final class Main {
         for (String path : visitor.getMatches()) {
             System.out.println(path);
         }
+    }
+
+    /** Lists every node in depth-first or breadth-first order using TreeIterator. */
+    private static void printWalk(CloudStorage storage, String argument) {
+        Order order = switch (argument.toLowerCase(java.util.Locale.ROOT)) {
+            case "dfs" -> Order.DEPTH_FIRST;
+            case "bfs" -> Order.BREADTH_FIRST;
+            default -> throw new StorageException("Usage: walk <dfs|bfs>");
+        };
+        TreeIterator it = new TreeIterator(storage.getRoot(), order);
+        while (it.hasNext()) {
+            System.out.println(pathOf(it.next()));
+        }
+    }
+
+    private static String pathOf(Node node) {
+        if (node.getParent() == null) {
+            return "/";
+        }
+        String parent = pathOf(node.getParent());
+        return (parent.equals("/") ? "" : parent) + "/" + node.getName();
     }
 
     private static void printOpen(CloudStorage storage, String argument) {

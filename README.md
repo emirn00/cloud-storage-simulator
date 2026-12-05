@@ -3,7 +3,7 @@
 A command-line cloud storage simulator built as a Design Patterns term project (CSE351).
 It models a folder/file hierarchy with size calculation, access control, and lazy loading of file contents.
 
-> **Status:** In progress. The model, storage service, CLI, and visitors are implemented; proxy and iterator integration are being completed.
+> **Status:** In progress. All four patterns are implemented. Documentation and the final demo run are being completed.
 
 ## Planned Design Patterns
 

@@ -32,6 +32,7 @@ Hiçbir şey diske kaydedilmez. Program kapandığında her şey gider.
 | `tree` | Tüm hiyerarşiyi yazdırır |
 | `size <yol>` | Bir klasörün toplam boyutunu yazdırır |
 | `find <ad>` | Adında metin geçen dosya ve klasörleri listeler |
+| `walk <dfs\|bfs>` | Tüm yolları derinlik öncelikli ya da genişlik öncelikli sırayla listeler |
 | `open <dosya>` | Dosya içeriğini gösterir (ilk seferde yükler) |
 | `lock <dosya>` / `unlock <dosya>` | Dosyanın açılmasını engeller ya da izin verir |
 | `rm <yol>` | Bir dosyayı ya da klasörü ve içindekileri siler |
