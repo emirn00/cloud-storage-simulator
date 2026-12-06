@@ -106,8 +106,24 @@ class VisitorTest {
         root.accept(visitor);
 
         assertEquals("/" + System.lineSeparator()
-                + "  docs" + System.lineSeparator()
-                + "    a.txt" + System.lineSeparator(), visitor.getOutput());
+                + "  docs/" + System.lineSeparator()
+                + "    a.txt (1 B)" + System.lineSeparator(), visitor.getOutput());
+    }
+
+    @Test
+    void treePrintVisitorMarksLockedFiles() {
+        FolderNode root = new FolderNode("/");
+        FileNode secret = new FileNode("secret.txt", 10);
+        secret.lock();
+        root.addChild(secret);
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        TreePrintVisitor visitor = new TreePrintVisitor(
+                new PrintStream(bytes, true, StandardCharsets.UTF_8));
+        root.accept(visitor);
+
+        assertEquals("/" + System.lineSeparator()
+                + "  secret.txt (10 B) [locked]" + System.lineSeparator(), visitor.getOutput());
     }
 
     @Test
@@ -119,6 +135,6 @@ class VisitorTest {
 
         empty.accept(visitor);
 
-        assertEquals("empty" + System.lineSeparator(), visitor.getOutput());
+        assertEquals("empty/" + System.lineSeparator(), visitor.getOutput());
     }
 }

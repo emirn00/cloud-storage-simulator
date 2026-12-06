@@ -3,6 +3,7 @@ package cloudstorage.service;
 import cloudstorage.model.FileNode;
 import cloudstorage.model.FolderNode;
 import cloudstorage.model.Node;
+import cloudstorage.visitor.SizeVisitor;
 
 import java.util.Arrays;
 
@@ -49,8 +50,10 @@ public class CloudStorage {
         if (node == root) {
             throw new StorageException("Cannot remove the root folder");
         }
+        SizeVisitor size = new SizeVisitor();
+        node.accept(size);
         node.getParent().removeChild(node);
-        usedBytes -= sizeOf(node);
+        usedBytes -= size.getSize();
     }
 
     /** Returns the node at an absolute path, or throws if nothing is there. */
@@ -73,14 +76,6 @@ public class CloudStorage {
 
     public long getUsedBytes() {
         return usedBytes;
-    }
-
-    // shortcut: duplicates SizeVisitor; switch to it once Burçin's visitor lands.
-    private static long sizeOf(Node node) {
-        return switch (node) {
-            case FileNode file -> file.getSize();
-            case FolderNode folder -> folder.getChildren().stream().mapToLong(CloudStorage::sizeOf).sum();
-        };
     }
 
     private record Location(FolderNode parent, String name) {}

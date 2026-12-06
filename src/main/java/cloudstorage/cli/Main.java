@@ -11,78 +11,152 @@ import cloudstorage.visitor.SizeVisitor;
 import cloudstorage.visitor.TreePrintVisitor;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 
-/** Entry point for the terminal cloud storage simulator. */
+/** Entry point for the terminal cloud storage simulator. Reads one command per line. */
 public final class Main {
+
+    private static final long DEFAULT_QUOTA = 1_000_000;
+
+    private static final String HELP = """
+            Commands:
+              mkdir <path>         create a folder
+              add <path> <size>    add a file with a size in bytes
+              tree                 show the whole hierarchy
+              size <path>          total size of a file or folder
+              find <name>          search by name (case-insensitive)
+              walk <dfs|bfs>       list every path depth-first or breadth-first
+              open <file>          show the file content (loaded on first open)
+              lock <file>          block opening a file
+              unlock <file>        allow opening a file again
+              rm <path>            remove a file or folder with everything inside
+              quota [bytes]        show used space, or set the storage limit
+              help                 show this list
+              exit                 quit""";
 
     private Main() {}
 
     public static void main(String[] args) {
-        java.util.Objects.requireNonNull(args, "args");
-        CloudStorage storage = new CloudStorage(1_000_000);
+        CloudStorage storage = new CloudStorage(DEFAULT_QUOTA);
+        System.out.println("Cloud Storage Simulator. Type 'help' for commands.");
 
         try (Scanner scanner = new Scanner(System.in)) {
-            while (scanner.hasNextLine()) {
+            while (true) {
+                System.out.print("> ");
+                System.out.flush();
+                if (!scanner.hasNextLine()) {
+                    System.out.println();
+                    return;
+                }
                 String line = scanner.nextLine().trim();
                 if (line.isEmpty()) {
                     continue;
                 }
-
-                String[] parts = line.split("\\s+");
-                String command = parts[0].toLowerCase(java.util.Locale.ROOT);
-
                 try {
-                    switch (command) {
-                        case "mkdir" -> requireArgs(parts, 2, "Usage: mkdir <path>");
-                        case "add" -> requireArgs(parts, 3, "Usage: add <path> <size>");
-                        case "tree" -> requireArgs(parts, 1, "Usage: tree");
-                        case "size" -> requireArgs(parts, 2, "Usage: size <path>");
-                        case "find" -> requireArgs(parts, 2, "Usage: find <name>");
-                        case "walk" -> requireArgs(parts, 2, "Usage: walk <dfs|bfs>");
-                        case "open" -> requireArgs(parts, 2, "Usage: open <file>");
-                        case "lock" -> requireArgs(parts, 2, "Usage: lock <file>");
-                        case "unlock" -> requireArgs(parts, 2, "Usage: unlock <file>");
-                        case "rm" -> requireArgs(parts, 2, "Usage: rm <path>");
-                        case "quota" -> requireArgs(parts, 2, "Usage: quota <bytes>");
-                        case "exit" -> requireArgs(parts, 1, "Usage: exit");
-                        default -> throw new StorageException("Unknown command: " + parts[0]);
-                    }
-
-                    switch (command) {
-                        case "mkdir" -> storage.mkdir(parts[1]);
-                        case "add" -> storage.add(parts[1], parseLong(parts[2], "size"));
-                        case "tree" -> storage.getRoot().accept(new TreePrintVisitor(System.out));
-                        case "size" -> printSize(storage, parts[1]);
-                        case "find" -> printFind(storage, parts[1]);
-                        case "walk" -> printWalk(storage, parts[1]);
-                        case "open" -> printOpen(storage, parts[1]);
-                        case "lock" -> getFile(storage, parts[1]).lock();
-                        case "unlock" -> getFile(storage, parts[1]).unlock();
-                        case "rm" -> storage.remove(parts[1]);
-                        case "quota" -> storage.setQuota(parseLong(parts[1], "quota"));
-                        case "exit" -> { return; }
-                        default -> {
-                            // Unknown commands are handled before this switch.
-                        }
+                    if (!run(storage, line.split("\\s+"))) {
+                        return;
                     }
                 } catch (StorageException | IllegalArgumentException e) {
-                    System.out.println(e.getMessage());
+                    System.out.println("Error: " + e.getMessage());
                 }
             }
         }
     }
 
-    private static void printSize(CloudStorage storage, String argument) {
-        Node node = storage.getNode(argument);
+    /** Runs one command. Returns {@code false} when the user asks to exit. */
+    private static boolean run(CloudStorage storage, String[] parts) {
+        switch (parts[0].toLowerCase(Locale.ROOT)) {
+            case "mkdir" -> {
+                requireArgs(parts, 2, "mkdir <path>");
+                storage.mkdir(parts[1]);
+                System.out.println("Created folder " + parts[1]);
+            }
+            case "add" -> {
+                requireArgs(parts, 3, "add <path> <size>");
+                long size = parseLong(parts[2], "size");
+                storage.add(parts[1], size);
+                System.out.println("Added " + parts[1] + " (" + size + " B). " + usage(storage));
+            }
+            case "tree" -> {
+                requireArgs(parts, 1, "tree");
+                storage.getRoot().accept(new TreePrintVisitor(System.out));
+            }
+            case "size" -> {
+                requireArgs(parts, 2, "size <path>");
+                printSize(storage, parts[1]);
+            }
+            case "find" -> {
+                requireArgs(parts, 2, "find <name>");
+                printFind(storage, parts[1]);
+            }
+            case "walk" -> {
+                requireArgs(parts, 2, "walk <dfs|bfs>");
+                printWalk(storage, parts[1]);
+            }
+            case "open" -> {
+                requireArgs(parts, 2, "open <file>");
+                System.out.println(getFile(storage, parts[1]).open());
+            }
+            case "lock" -> {
+                requireArgs(parts, 2, "lock <file>");
+                FileNode file = getFile(storage, parts[1]);
+                file.lock();
+                System.out.println("Locked " + file.getPath());
+            }
+            case "unlock" -> {
+                requireArgs(parts, 2, "unlock <file>");
+                FileNode file = getFile(storage, parts[1]);
+                file.unlock();
+                System.out.println("Unlocked " + file.getPath());
+            }
+            case "rm" -> {
+                requireArgs(parts, 2, "rm <path>");
+                long before = storage.getUsedBytes();
+                storage.remove(parts[1]);
+                System.out.println("Removed " + parts[1] + " (" + (before - storage.getUsedBytes())
+                        + " B freed). " + usage(storage));
+            }
+            case "quota" -> {
+                if (parts.length == 2) {
+                    storage.setQuota(parseLong(parts[1], "quota"));
+                    System.out.print("Quota set. ");
+                } else {
+                    requireArgs(parts, 1, "quota [bytes]");
+                }
+                System.out.println(usage(storage));
+            }
+            case "help" -> {
+                requireArgs(parts, 1, "help");
+                System.out.println(HELP);
+            }
+            case "exit" -> {
+                requireArgs(parts, 1, "exit");
+                System.out.println("Bye.");
+                return false;
+            }
+            default -> throw new StorageException("Unknown command: " + parts[0] + ". Type 'help' for commands.");
+        }
+        return true;
+    }
+
+    private static String usage(CloudStorage storage) {
+        return "Used " + storage.getUsedBytes() + " of " + storage.getQuota() + " B";
+    }
+
+    private static void printSize(CloudStorage storage, String path) {
+        Node node = storage.getNode(path);
         SizeVisitor visitor = new SizeVisitor();
         node.accept(visitor);
-        System.out.println(visitor.getSize());
+        System.out.println(node.getPath() + ": " + visitor.getSize() + " B");
     }
 
     private static void printFind(CloudStorage storage, String text) {
         FindVisitor visitor = new FindVisitor(text);
         storage.getRoot().accept(visitor);
+        if (visitor.getMatches().isEmpty()) {
+            System.out.println("No matches for '" + text + "'");
+        }
         for (String path : visitor.getMatches()) {
             System.out.println(path);
         }
@@ -90,29 +164,18 @@ public final class Main {
 
     /** Lists every node in depth-first or breadth-first order using TreeIterator. */
     private static void printWalk(CloudStorage storage, String argument) {
-        Order order = switch (argument.toLowerCase(java.util.Locale.ROOT)) {
+        Order order = switch (argument.toLowerCase(Locale.ROOT)) {
             case "dfs" -> Order.DEPTH_FIRST;
             case "bfs" -> Order.BREADTH_FIRST;
             default -> throw new StorageException("Usage: walk <dfs|bfs>");
         };
         TreeIterator it = new TreeIterator(storage.getRoot(), order);
         while (it.hasNext()) {
-            System.out.println(pathOf(it.next()));
+            System.out.println(it.next().getPath());
         }
     }
 
-    private static String pathOf(Node node) {
-        if (node.getParent() == null) {
-            return "/";
-        }
-        String parent = pathOf(node.getParent());
-        return (parent.equals("/") ? "" : parent) + "/" + node.getName();
-    }
-
-    private static void printOpen(CloudStorage storage, String argument) {
-        System.out.println(getFile(storage, argument).open());
-    }
-
+    /** Accepts an absolute path, or a bare file name if exactly one file in the tree has that name. */
     private static FileNode getFile(CloudStorage storage, String argument) {
         Node node;
         if (argument.startsWith("/")) {
@@ -130,9 +193,9 @@ public final class Main {
                 throw new StorageException("No such file or folder: " + argument);
             }
             if (exactMatches.size() > 1) {
-                throw new StorageException("Ambiguous file name: " + argument);
+                throw new StorageException("Ambiguous file name: " + argument + " (use the full path)");
             }
-            node = storage.getNode(exactMatches.get(0));
+            node = storage.getNode(exactMatches.getFirst());
         }
 
         if (!(node instanceof FileNode file)) {
@@ -151,7 +214,7 @@ public final class Main {
 
     private static void requireArgs(String[] parts, int expected, String usage) {
         if (parts.length != expected) {
-            throw new StorageException(usage);
+            throw new StorageException("Usage: " + usage);
         }
     }
 }

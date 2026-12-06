@@ -5,7 +5,10 @@ import cloudstorage.model.FolderNode;
 
 import java.io.PrintStream;
 
-/** Prints a node subtree in an indented, depth-first format. */
+/**
+ * Prints a node subtree in an indented, depth-first format.
+ * Folders end with {@code /}; files show their size and {@code [locked]} when locked.
+ */
 public class TreePrintVisitor implements NodeVisitor {
 
     private final PrintStream out;
@@ -25,12 +28,13 @@ public class TreePrintVisitor implements NodeVisitor {
 
     @Override
     public void visitFile(FileNode file) {
-        printLine(file.getName());
+        printLine(file.getName() + " (" + file.getSize() + " B)" + (file.isLocked() ? " [locked]" : ""));
     }
 
     @Override
     public void visitFolder(FolderNode folder) {
-        printLine(folder.getName());
+        String name = folder.getName();
+        printLine(name.endsWith("/") ? name : name + "/");
         depth++;
         for (var child : folder.getChildren()) {
             child.accept(this);

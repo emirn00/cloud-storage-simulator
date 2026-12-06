@@ -53,6 +53,22 @@ class FolderNodeTest {
     }
 
     @Test
+    void getPathFollowsTheParentChain() {
+        FolderNode root = new FolderNode("/");
+        FolderNode projects = new FolderNode("projects");
+        FileNode report = new FileNode("report.pdf", 1);
+        root.addChild(projects);
+        projects.addChild(report);
+
+        assertEquals("/", root.getPath());
+        assertEquals("/projects", projects.getPath());
+        assertEquals("/projects/report.pdf", report.getPath());
+
+        projects.removeChild(report);
+        assertEquals("/report.pdf", report.getPath(), "a detached node is shown from its own name");
+    }
+
+    @Test
     void fileLockAndNegativeSize() {
         FileNode file = new FileNode("f", 5);
         file.lock();
