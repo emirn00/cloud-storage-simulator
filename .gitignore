@@ -6,14 +6,10 @@
 .idea/
 *.swp
 
-# Build output and dependencies (add language-specific entries once the stack is chosen)
-build/
-out/
-dist/
-node_modules/
-__pycache__/
-*.class
+# Build output
 target/
+out/
+*.class
 
 # Local data and secrets
 .env
