@@ -1,10 +1,8 @@
 # Cloud Storage Simulator
 
-A command-line cloud storage simulator, built as the CSE351 Design Patterns term project.
+A command-line cloud storage simulator built around four design patterns.
 
 You build a folder tree in the terminal, add files with a simulated size, check sizes, search by name, walk the tree, lock files and open them. File content is "downloaded" only on the first open, and a storage quota keeps total usage under a limit. Everything lives in memory, so each run starts empty.
-
-The point of the project is to show four design patterns, each solving a real problem in this domain, working together in one small program.
 
 ## Design Patterns
 
@@ -116,9 +114,3 @@ src/main/java/cloudstorage/
   cli/       Main (reads commands and prints results)
 src/test/java/cloudstorage/   JUnit 5 tests, one class per part
 ```
-
-## Team
-
-- **Emir:** project setup, Composite model, `CloudStorage` service, final CLI
-- **Burçin:** Visitor pattern, first version of the CLI, and their tests
-- **Elif:** Proxy and Iterator patterns, the `walk` command, and their tests
